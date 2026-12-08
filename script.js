@@ -79,38 +79,30 @@ if (backToTop) {
   });
 }
 
-/* Static hosting has no server endpoint. This validated form prepares an
-   addressed email for review and sending in the visitor's mail application. */
+/* The form posts directly to the Apps Script web app. A normal HTML POST
+   avoids browser CORS restrictions and lets the endpoint return a real result
+   page after MailApp has accepted the message. */
 const contactForm = document.querySelector("[data-contact-form]");
 
 if (contactForm) {
   const status = document.querySelector("[data-form-status]");
+  const submitButton = contactForm.querySelector('button[type="submit"]');
+  const formEndpoint = contactForm.getAttribute("action") || "";
 
   contactForm.addEventListener("submit", (event) => {
-    event.preventDefault();
-    if (!contactForm.reportValidity()) return;
-
-    const fields = new FormData(contactForm);
-    const name = String(fields.get("name") || "").trim();
-    const phone = String(fields.get("phone") || "").trim();
-    const email = String(fields.get("email") || "").trim();
-    const site = String(fields.get("site") || "").trim();
-    const message = String(fields.get("message") || "").trim();
-    const subject = "สอบถามบริการรักษาความปลอดภัย - " + name;
-    const body = [
-      "ชื่อผู้ติดต่อ: " + name,
-      "เบอร์โทรศัพท์: " + phone,
-      "อีเมล: " + (email || "-"),
-      "ประเภทธุรกิจหรือพื้นที่: " + (site || "-"),
-      "",
-      "รายละเอียด:",
-      message
-    ].join("\n");
-
-    if (status) {
-      status.textContent = "เปิดโปรแกรมอีเมลแล้ว โปรดตรวจทานข้อความและกดส่งถึง ssskk08@hotmail.com";
+    if (!contactForm.reportValidity()) {
+      event.preventDefault();
+      return;
     }
-    window.location.href = "mailto:ssskk08@hotmail.com?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+
+    if (formEndpoint.includes("https://script.google.com/macros/s/AKfycbyCVt5aJGvShE592HxAgv74PAZ4UoqC8qn05EOv4PrdZsS1oWQ7FEz53EfS001IsF8e/exec")) {
+      event.preventDefault();
+      if (status) status.textContent = "ยังเชื่อมต่อปลายทางส่งอีเมลไม่เสร็จ กรุณาตั้งค่า URL ของ Apps Script Web App ก่อน";
+      return;
+    }
+
+    if (submitButton) submitButton.disabled = true;
+    if (status) status.textContent = "กำลังส่งข้อความไปยังบริษัท…";
   });
 }
 
